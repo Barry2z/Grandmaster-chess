@@ -4628,6 +4628,7 @@ document.querySelector('.app-container').appendChild(panel);
           filter: 'room_code=eq.' + onlineRoomCode
         }, payload => {
           const row = payload.new;
+          if (row.black_player) showStatus('Opponent connected! Online game is ready.');
           if (!row.fen || row.fen === engine.getFEN()) return;
 
           receivingRemoteMove = true;
