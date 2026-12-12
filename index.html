@@ -4547,6 +4547,201 @@
       restoreSavedGameState(idbSavedGame);
     }
   });
+
+  // GRANDMASTER CHESS - PRIVATE ONLINE ROOMS
+  (function setupOnlineRooms() {
+    let onlineClient = null;
+    let onlineRoomCode = null;
+    let onlineSide = null;
+    let receivingRemoteMove = false;
+    let roomChannel = null;
+
+    const panel = document.createElement('div');
+    panel.style.cssText = 'max-width:600px;margin:18px auto;padding:16px;background:#18212e;color:white;border:1px solid #46556b;border-radius:14px;font-family:Arial,sans-serif;';
+    panel.innerHTML = `
+      <h2 style="margin:0 0 12px">🌐 Online Chess</h2>
+      <button id="gm-create" style="padding:12px;margin:4px;background:#2878d0;color:white;border:0;border-radius:8px">Create Room</button>
+      <div style="margin-top:12px">
+        <input id="gm-code" placeholder="Enter room code" maxlength="6" style="padding:12px;width:145px;text-transform:uppercase">
+        <button id="gm-join" style="padding:12px;background:#2878d0;color:white;border:0;border-radius:8px">Join Room</button>
+      </div>
+      <p id="gm-status">Connecting to online chess...</p>
+      <p id="gm-room"></p>
+    `;
+    document.body.appendChild(panel);
+
+    const status = panel.querySelector('#gm-status');
+    const roomDisplay = panel.querySelector('#gm-room');
+
+    function showStatus(message) {
+      status.textContent = message;
+    }
+
+    function makeRoomCode() {
+      return Math.random().toString(36).substring(2, 8).toUpperCase();
+    }
+
+    function subscribeToRoom() {
+      if (roomChannel) onlineClient.removeChannel(roomChannel);
+
+      roomChannel = onlineClient
+        .channel('chess-room-' + onlineRoomCode)
+        .on('postgres_changes', {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'chess_rooms',
+          filter: 'room_code=eq.' + onlineRoomCode
+        }, payload => {
+          const row = payload.new;
+          if (!row.fen || row.fen === engine.getFEN()) return;
+
+          receivingRemoteMove = true;
+          engine.loadFEN(row.fen);
+          legalMovesCache = engine.getLegalMoves();
+          fenSnapshots = [row.fen];
+          sanHistory = [];
+          moveEvaluations = [];
+          selectedSq = null;
+          lastMove = null;
+          gameOver = false;
+          renderAll();
+          receivingRemoteMove = false;
+          showStatus('Opponent moved. Your turn when the board says so.');
+        })
+        .subscribe();
+    }
+
+    async function createRoom() {
+      showStatus('Creating room...');
+      modeSelect.value = 'pvp';
+      initGame();
+
+      onlineRoomCode = makeRoomCode();
+      onlineSide = 'w';
+
+      const { error } = await onlineClient
+        .from('chess_rooms')
+        .insert({
+          room_code: onlineRoomCode,
+          white_player: MY_PLAYER_UID,
+          fen: engine.getFEN(),
+          status: 'waiting'
+        });
+
+      if (error) {
+        showStatus('Could not create room: ' + error.message);
+        onlineRoomCode = null;
+        return;
+      }
+
+      roomDisplay.textContent = 'Your room code: ' + onlineRoomCode + ' (You are White)';
+      showStatus('Waiting for your opponent to join...');
+      subscribeToRoom();
+    }
+
+    async function joinRoom() {
+      const code = panel.querySelector('#gm-code').value.trim().toUpperCase();
+
+      if (!/^[A-Z0-9]{6}$/.test(code)) {
+        showStatus('Enter a valid 6-character room code.');
+        return;
+      }
+
+      showStatus('Joining room...');
+
+      const { data: room, error: findError } = await onlineClient
+        .from('chess_rooms')
+        .select('*')
+        .eq('room_code', code)
+        .maybeSingle();
+
+      if (findError || !room) {
+        showStatus('Room not found. Check the code.');
+        return;
+      }
+
+      if (room.black_player) {
+        showStatus('That room already has two players.');
+        return;
+      }
+
+      const { data: joined, error: joinError } = await onlineClient
+        .from('chess_rooms')
+        .update({
+          black_player: MY_PLAYER_UID,
+          status: 'playing'
+        })
+        .eq('room_code', code)
+        .is('black_player', null)
+        .select()
+        .maybeSingle();
+
+      if (joinError || !joined) {
+        showStatus('Someone else may have joined first. Try another room.');
+        return;
+      }
+
+      onlineRoomCode = code;
+      onlineSide = 'b';
+      modeSelect.value = 'pvp';
+      initGame();
+
+      engine.loadFEN(joined.fen);
+      legalMovesCache = engine.getLegalMoves();
+      fenSnapshots = [joined.fen];
+      sanHistory = [];
+      renderAll();
+
+      roomDisplay.textContent = 'Joined room: ' + code + ' (You are Black)';
+      showStatus('Connected! You are playing online.');
+      subscribeToRoom();
+    }
+
+    const originalExecuteMove = executeMove;
+
+    executeMove = function(move) {
+      if (onlineRoomCode && !receivingRemoteMove) {
+        if (engine.turn !== onlineSide) {
+          showStatus('Wait for your opponent to move.');
+          return;
+        }
+      }
+
+      originalExecuteMove(move);
+
+      if (onlineRoomCode && !receivingRemoteMove) {
+        const currentFen = engine.getFEN();
+
+        onlineClient
+          .from('chess_rooms')
+          .update({ fen: currentFen })
+          .eq('room_code', onlineRoomCode)
+          .then(({ error }) => {
+            if (error) showStatus('Move sync failed: ' + error.message);
+          });
+      }
+    };
+
+    panel.querySelector('#gm-create').addEventListener('click', createRoom);
+    panel.querySelector('#gm-join').addEventListener('click', joinRoom);
+
+    const waitForSupabase = setInterval(() => {
+      if (window.supabase && window.supabase.createClient) {
+        clearInterval(waitForSupabase);
+        onlineClient = window.supabase.createClient(
+          'https://kruhevnpstwjsjlwwpnx.supabase.co',
+          'sb_publishable_PQNGvgltk4rci406-x1H0A_QbdkFyv7'
+        );
+        showStatus('Connected. Create a room or enter a room code.');
+      }
+    }, 300);
+
+    setTimeout(() => {
+      clearInterval(waitForSupabase);
+      if (!onlineClient) showStatus('Connection timed out. Refresh the page and try again.');
+    }, 15000);
+  })();
+
 })();
 </script>
 
