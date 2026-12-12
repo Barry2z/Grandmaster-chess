@@ -792,6 +792,15 @@
     border: 1.5px solid #fff;
     pointer-events: none;
   }
+  .gm-board-rating {
+    top: auto;
+    right: 1px;
+    bottom: 1px;
+    width: clamp(15px, 28%, 23px);
+    height: clamp(15px, 28%, 23px);
+    font-size: clamp(8px, 1.8vw, 12px);
+    animation: gm-rating-pop 520ms cubic-bezier(.2,.8,.25,1);
+  }
   .hist-tag {
     display: inline-block;
     font-size: 10px;
@@ -3757,6 +3766,21 @@ button:hover { filter: brightness(1.12); }
           if (svg) pieceDiv.innerHTML = svg;
           else { pieceDiv.textContent = ({K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'}[piece.type] || ''); pieceDiv.style.fontSize = 'min(9vw,56px)'; }
           sq.appendChild(pieceDiv);
+        }
+
+        // Show the latest move's classification beside the piece, like Chess.com.
+        const ratedMove = lastClassification && lastClassification.move
+          ? lastClassification.move
+          : null;
+        const isRatedDestination = ratedMove && ratedMove.toR === r && ratedMove.toC === c &&
+          lastMove && lastMove.toR === r && lastMove.toC === c;
+        if (isRatedDestination && lastClassification.cls) {
+          const ratingBadge = document.createElement('div');
+          ratingBadge.className = 'board-badge gm-board-rating';
+          ratingBadge.textContent = lastClassification.cls.symbol;
+          ratingBadge.title = lastClassification.cls.label;
+          ratingBadge.style.background = lastClassification.cls.color;
+          sq.appendChild(ratingBadge);
         }
 
         const targetMove = destMoves.find(m => m.toR === r && m.toC === c);
