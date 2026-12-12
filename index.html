@@ -4557,7 +4557,7 @@
     let roomChannel = null;
 
     const panel = document.createElement('div');
-    panel.style.cssText = 'max-width:600px;margin:18px auto;padding:16px;background:#18212e;color:white;border:1px solid #46556b;border-radius:14px;font-family:Arial,sans-serif;';
+    panel.style.cssText = 'width:100%;flex:0 0 100%;box-sizing:border-box;max-width:600px;margin:18px auto;padding:16px;background:#18212e;color:white;border:1px solid #46556b;border-radius:14px;font-family:Arial,sans-serif;';
     panel.innerHTML = `
       <h2 style="margin:0 0 12px">🌐 Online Chess</h2>
       <button id="gm-create" style="padding:12px;margin:4px;background:#2878d0;color:white;border:0;border-radius:8px">Create Room</button>
@@ -4568,7 +4568,7 @@
       <p id="gm-status">Connecting to online chess...</p>
       <p id="gm-room"></p>
     `;
-    document.body.appendChild(panel);
+document.querySelector('.app-container').appendChild(panel);
 
     const status = panel.querySelector('#gm-status');
     const roomDisplay = panel.querySelector('#gm-room');
