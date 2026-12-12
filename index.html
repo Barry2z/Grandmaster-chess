@@ -1003,6 +1003,18 @@ button:hover { filter: brightness(1.12); }
   18% { opacity: 1; }
   100% { opacity: 0; transform: translate(var(--spark-x),var(--spark-y)) scale(1.25); }
 }
+/* Chess.com-style move classification presentation */
+#move-toast { position: relative; overflow: hidden; }
+#move-toast.gm-rating-pop { animation: gm-rating-pop 520ms cubic-bezier(.2,.8,.25,1); }
+@keyframes gm-rating-pop {
+  0% { transform: scale(.96); box-shadow: 0 0 0 rgba(212,175,55,0); }
+  45% { transform: scale(1.025); box-shadow: 0 0 22px rgba(212,175,55,.28); }
+  100% { transform: scale(1); box-shadow: 0 0 0 rgba(212,175,55,0); }
+}
+#toast-pill { letter-spacing: .035em; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+.hist-tag { min-width: 17px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.28); }
+#move-toast .class-pill { transition: background-color 180ms ease, transform 180ms ease; }
+#move-toast.gm-rating-pop .class-pill { transform: scale(1.08); }
 .gm-victory-overlay {
   position: absolute; inset: 0; z-index: 25; display: flex;
   align-items: center; justify-content: center; flex-direction: column;
@@ -3833,7 +3845,7 @@ button:hover { filter: brightness(1.12); }
         if (!moveSan) return '';
         const ev = moveEvaluations[idx];
         if (!ev) return moveSan;
-        const showTag = ['brilliant','great','best','inaccuracy','mistake','blunder'].includes(ev.cls.key);
+        const showTag = true;
         const tagHtml = showTag
           ? `<span class="hist-tag" style="background:${ev.cls.color};">${ev.cls.symbol}</span>`
           : '';
@@ -3876,6 +3888,12 @@ button:hover { filter: brightness(1.12); }
 
     pill.style.background = analysis.cls.color;
     pill.textContent = `${analysis.cls.symbol} ${analysis.cls.label.toUpperCase()}`;
+    const toast = document.getElementById('move-toast');
+    if (toast) {
+      toast.classList.remove('gm-rating-pop');
+      void toast.offsetWidth;
+      toast.classList.add('gm-rating-pop');
+    }
     txt.style.color = '#f0f0f0';
     txt.textContent = analysis.comment;
     best.textContent = (analysis.cls.key === 'inaccuracy' || analysis.cls.key === 'mistake' || analysis.cls.key === 'blunder')
