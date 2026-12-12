@@ -894,6 +894,44 @@
     .leaderboard-sidebar.collapsed .lb-header { flex-direction: row; }
     .leaderboard-sidebar.collapsed .lb-title-text { writing-mode: horizontal-tb; transform: none; }
   }
+/* GRANDMASTER CHESS ANIMATIONS */
+.piece {
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+
+.square.in-check::after {
+  animation: kingPulse 1s infinite alternate;
+}
+
+@keyframes kingPulse {
+  from { opacity: 0.25; }
+  to { opacity: 0.9; }
+}
+
+.square.last-move {
+  animation: moveGlow 0.6s ease;
+}
+
+@keyframes moveGlow {
+  0% { box-shadow: inset 0 0 0 gold; }
+  50% { box-shadow: inset 0 0 18px gold; }
+  100% { box-shadow: inset 0 0 0 gold; }
+}
+
+button {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+button:active {
+  transform: scale(0.96);
+  box-shadow: 0 0 12px gold;
+}
+
+@keyframes victoryGlow {
+  0% { box-shadow: 0 0 0 gold; }
+  50% { box-shadow: 0 0 30px gold; }
+  100% { box-shadow: 0 0 0 gold; }
+}
 </style>
 </head>
 <body>
