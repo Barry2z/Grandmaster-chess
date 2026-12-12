@@ -3180,7 +3180,7 @@ button:hover { filter: brightness(1.12); }
         title.textContent = 'CHECKMATE';
         const subtitle = document.createElement('div');
         subtitle.className = 'gm-victory-subtitle';
-        subtitle.textContent = message.replace(/\\s*\\(.*?\\)$/, '').toUpperCase();
+        subtitle.textContent = message.replace(/\s*\\(.*?\\)$/, '').toUpperCase();
         celebration.appendChild(title);
         celebration.appendChild(subtitle);
         for (let i = 0; i < 18; i++) {
@@ -5091,7 +5091,7 @@ document.querySelector('.app-container').appendChild(panel);
       const response = await fetch(url.toString(), { cache: 'no-store' });
       if (!response.ok) return;
       const html = await response.text();
-      const match = html.match(/<meta\\s+name=["']app-version["']\\s+content=["']([^"']+)["']/i);
+      const match = html.match(/<meta\s+name=["']app-version["']\s+content=["']([^"']+)["']/i);
       if (match && match[1] !== currentVersion) showUpdateNotice();
     } catch (_) {
       // Keep the game playable if the network is unavailable.
