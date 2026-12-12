@@ -990,6 +990,44 @@ button:hover { filter: brightness(1.12); }
   .piece.gm-piece-arrived, .square.gm-capture-arrival, .square.in-check { animation: none !important; }
 }
 
+
+/* Checkmate victory celebration */
+@keyframes gm-victory-enter {
+  0% { opacity: 0; transform: scale(.72) translateY(12px); filter: blur(8px); }
+  18% { opacity: 1; transform: scale(1.06) translateY(0); filter: blur(0); }
+  32%, 78% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.08); }
+}
+@keyframes gm-victory-spark {
+  0% { opacity: 0; transform: translate(0,0) scale(.2); }
+  18% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--spark-x),var(--spark-y)) scale(1.25); }
+}
+.gm-victory-overlay {
+  position: absolute; inset: 0; z-index: 25; display: flex;
+  align-items: center; justify-content: center; flex-direction: column;
+  pointer-events: none; overflow: hidden;
+  background: radial-gradient(ellipse at center, rgba(8,7,5,.78), rgba(8,7,5,.18) 72%, transparent);
+  animation: gm-victory-enter 3.1s ease both;
+}
+.gm-victory-title {
+  color: #ffe7a0; font-size: clamp(27px, 7vw, 48px); font-weight: 1000;
+  letter-spacing: .12em; text-align: center; text-shadow: 0 0 10px #d4af37, 0 0 28px rgba(255,215,0,.85), 0 4px 12px #000;
+  padding: 8px 12px; border-top: 1px solid rgba(255,215,0,.8);
+  border-bottom: 1px solid rgba(255,215,0,.8);
+}
+.gm-victory-subtitle { color: #fff4d0; font-size: clamp(12px, 3vw, 17px); font-weight: 800; letter-spacing: .2em; margin-top: 10px; text-shadow: 0 2px 8px #000; }
+.gm-victory-spark {
+  position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; border-radius: 50%;
+  background: #ffe27a; box-shadow: 0 0 12px 4px rgba(255,215,0,.8);
+  animation: gm-victory-spark 1.7s ease-out both;
+}
+.gm-victory-spark:nth-of-type(3n) { background: #fff; width: 4px; height: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  .gm-victory-overlay, .gm-victory-spark { animation: none !important; }
+  .gm-victory-overlay { opacity: 1; }
+}
+
 </style>
 </head>
 <body>
@@ -3089,6 +3127,36 @@ button:hover { filter: brightness(1.12); }
     statusBanner.classList.add('alert');
     sfx.end();
     saveActiveGameState();
+
+    if (msgLower.includes('checkmate')) {
+      const boardWrapper = document.getElementById('board-wrapper');
+      if (boardWrapper) {
+        const oldCelebration = boardWrapper.querySelector('.gm-victory-overlay');
+        if (oldCelebration) oldCelebration.remove();
+        const celebration = document.createElement('div');
+        celebration.className = 'gm-victory-overlay';
+        const title = document.createElement('div');
+        title.className = 'gm-victory-title';
+        title.textContent = 'CHECKMATE';
+        const subtitle = document.createElement('div');
+        subtitle.className = 'gm-victory-subtitle';
+        subtitle.textContent = message.replace(/\\s*\\(.*?\\)$/, '').toUpperCase();
+        celebration.appendChild(title);
+        celebration.appendChild(subtitle);
+        for (let i = 0; i < 18; i++) {
+          const spark = document.createElement('span');
+          const angle = (Math.PI * 2 * i) / 18;
+          const distance = 75 + (i % 4) * 22;
+          spark.className = 'gm-victory-spark';
+          spark.style.setProperty('--spark-x', Math.cos(angle) * distance + 'px');
+          spark.style.setProperty('--spark-y', Math.sin(angle) * distance + 'px');
+          spark.style.animationDelay = (i % 6) * 35 + 'ms';
+          celebration.appendChild(spark);
+        }
+        boardWrapper.appendChild(celebration);
+        window.setTimeout(() => celebration.remove(), 3300);
+      }
+    }
   }
 
   function isAIEnabled() { return modeSelect.value.startsWith('ai-'); }
