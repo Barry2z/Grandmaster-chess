@@ -1329,14 +1329,10 @@ button:hover { filter: brightness(1.12); }
       </div>
 
       <div>
-        <label style="font-size:12px; color:var(--text-muted); font-weight:700; display:block; margin-bottom:4px;">CUSTOM BADGE TEXT (Max 14 chars)</label>
-        <input type="text" id="profile-tag-input" class="text-input" placeholder="e.g. PLAYER, ROOKIE, TACTICIAN" maxlength="14">
+        <label style="font-size:12px; color:var(--text-muted); font-weight:700; display:block; margin-bottom:4px;">PROFILE BADGE</label>
+        <input type="text" id="profile-tag-input" class="text-input" placeholder="Choose an unlocked badge below" maxlength="14" readonly aria-readonly="true" style="cursor:default;">
       </div>
-
-      <div style="display:flex; align-items:center; justify-content:space-between; background:#1b1a17; padding:8px 12px; border-radius:8px; border:1px solid #333;">
-        <span style="font-size:13px; font-weight:600;">Badge Color:</span>
-        <input type="color" id="profile-color-input" value="#38bdf8" style="width:44px; height:32px; border:none; background:none; cursor:pointer;">
-      </div>
+      <input type="hidden" id="profile-color-input" value="#38bdf8">
 
       <div style="display:flex; flex-direction:column; gap:6px;">
         <span style="font-size:11px; color:var(--text-muted); font-weight:700;">UNLOCKED SPECIAL BADGES:</span>
