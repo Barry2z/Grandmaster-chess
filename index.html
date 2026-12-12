@@ -2294,21 +2294,27 @@ button:hover { filter: brightness(1.12); }
       bestMove.fromR === move.fromR && bestMove.fromC === move.fromC &&
       bestMove.toR === move.toR && bestMove.toC === move.toC;
 
-    if (plyIndex < 6 && cpLoss <= 35) {
-      return { cls: MOVE_CLASSES.book, bestSan, comment: `${san} is a solid opening book move.` };
-    }
+    // Check for a brilliant move before the opening-book shortcut.
+    // The old order classified every early accurate move as "Book" first,
+    // making Brilliant impossible during the opening.
     if (isSameAsBest || cpLoss <= 15) {
       const piece = eng.board[move.fromR][move.fromC];
       const target = eng.board[move.toR][move.toC];
       const enemy = side === 'w' ? 'b' : 'w';
-      if (piece && (piece.type === 'Q' || piece.type === 'R' || piece.type === 'B' || piece.type === 'N') &&
+      if (piece && ['Q', 'R', 'B', 'N'].includes(piece.type) &&
           !target && eng.isSquareAttacked(move.toR, move.toC, enemy) && actualEval > 120) {
-        return { cls: MOVE_CLASSES.brilliant, bestSan, comment: `${san}!! An extraordinary tactical sacrifice!` };
+        return { cls: MOVE_CLASSES.brilliant, bestSan, comment: `${san}!! A strong piece sacrifice that keeps a clear advantage!` };
       }
       if (legalMoves.length <= 4 && cpLoss <= 10) {
         return { cls: MOVE_CLASSES.great, bestSan, comment: `${san}! Found the only strong move in a sharp position.` };
       }
+      if (plyIndex < 6) {
+        return { cls: MOVE_CLASSES.book, bestSan, comment: `${san} is a solid opening book move.` };
+      }
       return { cls: MOVE_CLASSES.best, bestSan, comment: `${san} is the top engine move.` };
+    }
+    if (plyIndex < 6 && cpLoss <= 35) {
+      return { cls: MOVE_CLASSES.book, bestSan, comment: `${san} is a solid opening book move.` };
     }
     if (cpLoss <= 45) return { cls: MOVE_CLASSES.excellent, bestSan, comment: `${san} keeps strong control of the position.` };
     if (cpLoss <= 95) return { cls: MOVE_CLASSES.good, bestSan, comment: `${san} is playable, though ${bestSan} was slightly sharper.` };
