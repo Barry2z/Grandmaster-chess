@@ -1343,6 +1343,16 @@ button:hover { filter: brightness(1.12); }
         <div id="unlocked-special-tags" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
       </div>
 
+      <div class="tag-giver-box" id="tag-shop">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:12px;font-weight:800;color:#ffd700;">&#128722; ELO TAG SHOP</span>
+          <span style="font-size:12px;color:#ffd700;font-weight:800;">Your Elo: <strong id="tag-shop-elo">800</strong></span>
+        </div>
+        <div style="font-size:10px;color:var(--text-muted);">Spend Elo to unlock profile tags. Tags are cosmetic only.</div>
+        <div id="tag-shop-items" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;"></div>
+        <div id="tag-shop-status" style="font-size:11px;color:#8ce02c;text-align:center;min-height:14px;"></div>
+      </div>
+
       <div style="background:#1b1a17; border:1px solid #383531; border-radius:8px; padding:10px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
         <span style="font-size:12px; color:var(--text-muted);">Preview:</span>
         <span class="player-tag-badge" id="profile-preview-tag" style="background:rgba(56,189,248,0.2); color:#38bdf8;">PLAYER</span>
@@ -1379,6 +1389,10 @@ button:hover { filter: brightness(1.12); }
           <button type="button" class="tag-preset-btn" data-tag="VIP" data-color="#22c55e" style="border-color:#22c55e; color:#86efac;">&#11088; VIP</button>
           <button type="button" class="tag-preset-btn" data-tag="MOD" data-color="#06b6d4" style="border-color:#06b6d4; color:#67e8f9;">&#128737; Mod</button>
           <button type="button" class="tag-preset-btn" data-tag="WORLD CHAMP" data-color="#ec4899" style="border-color:#ec4899; color:#f9a8d4;">&#127942; World Champ</button>
+          <button type="button" class="tag-preset-btn" data-tag="BETA TESTER" data-color="#a78bfa" style="border-color:#a78bfa;color:#c4b5fd;">&#129514; Beta Tester</button>
+          <button type="button" class="tag-preset-btn" data-tag="ADMIN" data-color="#f43f5e" style="border-color:#f43f5e;color:#fda4af;">&#128737; Admin</button>
+          <button type="button" class="tag-preset-btn" data-tag="FOUNDER" data-color="#f97316" style="border-color:#f97316;color:#fdba74;">Founder</button>
+          <button type="button" class="tag-preset-btn" data-tag="SUPPORTER" data-color="#14b8a6" style="border-color:#14b8a6;color:#5eead4;">Supporter</button>
         </div>
       </div>
 
@@ -4100,6 +4114,57 @@ button:hover { filter: brightness(1.12); }
     document.getElementById('profile-preview-username').textContent = `@${u}`;
   }
 
+  const TAG_SHOP_ITEMS = [
+    { tag: 'BETA TESTER', color: '#a78bfa', price: 1200, icon: '🧪' },
+    { tag: 'ADMIN', color: '#f43f5e', price: 5000, icon: '🛡️' },
+    { tag: 'FOUNDER', color: '#f97316', price: 2500, icon: '👑' },
+    { tag: 'SUPPORTER', color: '#14b8a6', price: 700, icon: '💎' },
+    { tag: 'ELITE', color: '#60a5fa', price: 1600, icon: '⚡' },
+    { tag: 'LEGEND', color: '#eab308', price: 3200, icon: '🏆' },
+    { tag: 'TACTICAL', color: '#84cc16', price: 500, icon: '♟' },
+    { tag: 'VETERAN', color: '#fb923c', price: 900, icon: '🎖️' }
+  ];
+
+  function renderTagShop() {
+    const itemsEl = document.getElementById('tag-shop-items');
+    const eloEl = document.getElementById('tag-shop-elo');
+    if (!itemsEl || !eloEl) return;
+    eloEl.textContent = playerElo.toLocaleString();
+    itemsEl.innerHTML = '';
+    TAG_SHOP_ITEMS.forEach(item => {
+      const owned = (myProfile.grantedTags || []).some(t => t && t.tag === item.tag);
+      const affordable = playerElo >= item.price;
+      const card = document.createElement('div');
+      card.style.cssText = 'background:#141310;border:1px solid #383531;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:5px;min-width:0;';
+      const name = document.createElement('div');
+      name.textContent = item.icon + ' ' + item.tag;
+      name.style.cssText = 'font-size:11px;font-weight:800;color:' + item.color + ';';
+      const price = document.createElement('div');
+      price.textContent = item.price.toLocaleString() + ' Elo';
+      price.style.cssText = 'font-size:10px;color:var(--text-muted);';
+      const buy = document.createElement('button');
+      buy.type = 'button';
+      buy.textContent = owned ? 'OWNED' : (affordable ? 'BUY TAG' : 'NOT ENOUGH ELO');
+      buy.disabled = owned || !affordable;
+      buy.style.cssText = 'font-size:10px;padding:6px 4px;min-height:28px;' + (owned ? 'opacity:.6;' : 'border-color:' + item.color + ';color:' + item.color + ';');
+      buy.addEventListener('click', () => {
+        if (owned || playerElo < item.price) return;
+        playerElo -= item.price;
+        myProfile.grantedTags = Array.isArray(myProfile.grantedTags) ? myProfile.grantedTags : [];
+        myProfile.grantedTags.push({ tag: item.tag, color: item.color });
+        savePlayerProfile();
+        renderUnlockedSpecialTags();
+        updatePlayerBars();
+        renderGlobalLeaderboard();
+        const status = document.getElementById('tag-shop-status');
+        if (status) status.textContent = item.tag + ' unlocked! Equip it above.';
+        sfx.check();
+      });
+      card.append(name, price, buy);
+      itemsEl.appendChild(card);
+    });
+  }
+
   function renderUnlockedSpecialTags() {
     unlockedSpecialTagsEl.innerHTML = '';
     const defaults = [
@@ -4126,6 +4191,7 @@ button:hover { filter: brightness(1.12); }
       });
       unlockedSpecialTagsEl.appendChild(btn);
     });
+    renderTagShop();
   }
 
   if (openProfileBtn) {
