@@ -4647,6 +4647,10 @@ document.querySelector('.app-container').appendChild(panel);
     }
 
     async function createRoom() {
+      if (!onlineClient) {
+        showStatus('Still connecting to online chess. Please wait a moment and try again.');
+        return;
+      }
       showStatus('Creating room...');
       modeSelect.value = 'pvp';
       initGame();
@@ -4675,6 +4679,10 @@ document.querySelector('.app-container').appendChild(panel);
     }
 
     async function joinRoom() {
+      if (!onlineClient) {
+        showStatus('Still connecting to online chess. Please wait a moment and try again.');
+        return;
+      }
       const code = panel.querySelector('#gm-code').value.trim().toUpperCase();
 
       if (!/^[A-Z0-9]{6}$/.test(code)) {
@@ -4781,16 +4789,6 @@ document.querySelector('.app-container').appendChild(panel);
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-const SUPABASE_URL = "https://kruhevnpstwjsjlwwpnx.supabase.co";
-const SUPABASE_KEY = "sb_publishable_PQNGvgltk4rci406-x1H0A_QbdkFyv7";
-const supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
-
-console.log("Grandmaster Chess multiplayer connection loaded!");
-</script>
 
 </body>
 </html>
