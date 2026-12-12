@@ -4549,5 +4549,18 @@
   });
 })();
 </script>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://kruhevnpstwjsjlwwpnx.supabase.co";
+const SUPABASE_KEY = "sb_publishable_PQNGvgltk4rci406-x1H0A_QbdkFyv7";
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+console.log("Grandmaster Chess multiplayer connection loaded!");
+</script>
+
 </body>
 </html>
